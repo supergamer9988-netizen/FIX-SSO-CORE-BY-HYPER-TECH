@@ -1,0 +1,35 @@
+{
+    "system_settings": {
+        "version": "2.0.0",
+        "description": "Time-Based Rules (2026 Update)"
+    },
+    "default_rules": {
+        "section_33": {
+            "salary_ceiling": 15000.00,
+            "contribution_rate": 0.05,
+            "min_contribution": 83.00
+        },
+        "section_39": {
+            "fixed_contribution": 432.00
+        },
+        "section_40": {
+            "allowed_contributions": [
+                70,
+                100,
+                300
+            ]
+        }
+    },
+    "time_based_overrides": [
+        {
+            "effective_year": 2026,
+            "description": "Salary Cap Adjustment 2569",
+            "section_33": {
+                "salary_ceiling": 17500.00
+            }
+        }
+    ],
+    "global_settings": {
+        "allow_decimal_mismatch": 0.05
+    }
+}

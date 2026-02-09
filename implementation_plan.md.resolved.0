@@ -1,0 +1,36 @@
+# Implementation Plan - Multi-Section Support (33, 39, 40)
+
+## Goal
+Update SSO-Nexus AI to process and verify data for all three major Social Security sections, as defined in the updated [config.json](file:///C:/Users/AP2017/.gemini/antigravity/brain/e571d0dc-22d3-4152-8321-1319af1f0c0b/config.json) and mock data.
+
+## Proposed Changes
+
+### 1. [sso_nexus/parser.py](file:///C:/Users/AP2017/.gemini/antigravity/brain/e571d0dc-22d3-4152-8321-1319af1f0c0b/sso_nexus/parser.py)
+-   **Update Regex:** Modify `row_pattern` to capture the `SECTION` column.
+-   **Output:** Include `section` in the yielded dictionary.
+
+### 2. [sso_nexus/core_identity.py](file:///C:/Users/AP2017/.gemini/antigravity/brain/e571d0dc-22d3-4152-8321-1319af1f0c0b/sso_nexus/core_identity.py)
+-   **Load Rules:** Update [__init__](file:///C:/Users/AP2017/.gemini/antigravity/brain/e571d0dc-22d3-4152-8321-1319af1f0c0b/sso_nexus/repair_functor.py#5-7) to load specific rules for `section_33`, `section_39`, and `section_40` from self.config.
+-   **Logic Switch:** Update [verify(entry)](file:///C:/Users/AP2017/.gemini/antigravity/brain/e571d0dc-22d3-4152-8321-1319af1f0c0b/sso_nexus/core_identity.py#34-51) to switch logic based on `entry['section']`:
+    -   **Sec 33:** `min(salary, cap) * rate` (Existing)
+    -   **Sec 39:** `contribution == 432`
+    -   **Sec 40:** `contribution in [70, 100, 300]`
+
+### 3. [sso_nexus/repair_functor.py](file:///C:/Users/AP2017/.gemini/antigravity/brain/e571d0dc-22d3-4152-8321-1319af1f0c0b/sso_nexus/repair_functor.py)
+-   **Logic Switch:** Update [repair(entry)](file:///C:/Users/AP2017/.gemini/antigravity/brain/e571d0dc-22d3-4152-8321-1319af1f0c0b/sso_nexus/repair_functor.py#8-33):
+    -   **Sec 33:** Recalculate using Salary.
+    -   **Sec 39:** Force contribution to 432.
+    -   **Sec 40:** *Complex Case.* If invalid (e.g. 200), we cannot easily guess which tier they intended directly without history. For this iteration, we will **Flag as ERRROR** instead of auto-repairing, or default to checking if it matches a multiple? No, simpler to just flag or maybe repair to closest? Let's strictly repair Sec 39 and 33. For Sec 40, if invalid, mark status as `MANUAL_REVIEW`.
+
+### 4. [sso_nexus/integrity.py](file:///C:/Users/AP2017/.gemini/antigravity/brain/e571d0dc-22d3-4152-8321-1319af1f0c0b/sso_nexus/integrity.py)
+-   No changes needed (logic is agnostic to section, just sums up values).
+
+## Verification Plan
+### Automated Test
+-   Run `python main.py` using the updated [legacy_sapiens_mock.txt](file:///C:/Users/AP2017/.gemini/antigravity/brain/e571d0dc-22d3-4152-8321-1319af1f0c0b/data/legacy_sapiens_mock.txt) which now contains mixed sections.
+-   **Expected Output:**
+    -   Sec 33 records verify/repair as before.
+    -   Sec 39 records (Correct: 432) -> VALID.
+    -   Sec 39 records (Wrong: 400) -> REPAIRED to 432.
+    -   Sec 40 records (Correct: 100) -> VALID.
+    -   Sec 40 records (Wrong: 200) -> MANUAL_REVIEW (or similar).

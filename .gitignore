@@ -1,0 +1,18 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Logs
+logs/
+*.log
+
+# Runtime data
+data/clean_*.csv
+# Keep mock data for demo purposes, but normally would ignore real data
+# data/*.txt 
+
+# OS
+.DS_Store
+Thumbs.db
